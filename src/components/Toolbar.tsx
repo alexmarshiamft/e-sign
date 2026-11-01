@@ -1,5 +1,5 @@
 import React from 'react';
-import { PenLine, Type, CalendarDays, CheckSquare, Download, Trash2, BadgeCheck } from 'lucide-react';
+import { PenLine, Type, CalendarDays, AlignLeft, CheckSquare, Download, Mail } from 'lucide-react';
 import { FieldType, SavedSignature } from '../types';
 
 interface Props {
@@ -12,9 +12,7 @@ interface Props {
   onDownload: () => void;
   canDownload: boolean;
   onOpenSignatureCreator: () => void;
-  hasFields: boolean;
-  onClearFields: () => void;
-  isSigned: boolean;
+  onDualSignDispatch?: () => void;
 }
 
 const tools: { id: FieldType; label: string; Icon: React.FC<{ className?: string }> }[] = [
@@ -34,9 +32,7 @@ export function Toolbar({
   onDownload,
   canDownload,
   onOpenSignatureCreator,
-  hasFields,
-  onClearFields,
-  isSigned,
+  onDualSignDispatch,
 }: Props) {
   const selectedSig = signatures.find((s) => s.id === selectedSignatureId);
 
@@ -116,18 +112,17 @@ export function Toolbar({
         </span>
       )}
 
-      {/* Sign Now */}
-      {!isSigned && (
+      {onDualSignDispatch && (
         <button
-          onClick={onSignNow}
-          className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm"
+          onClick={onDualSignDispatch}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm"
+          title="Dispatch secure signing link to licensed supervisor"
         >
-          <CheckSquare className="w-4 h-4" />
-          Sign Now
+          <Mail className="w-4 h-4" />
+          Send to Supervisor
         </button>
       )}
 
-      {/* Download */}
       {canDownload && (
         <button
           onClick={onDownload}

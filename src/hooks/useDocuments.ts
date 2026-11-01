@@ -79,5 +79,15 @@ export function useDocuments() {
     [updateDocument]
   );
 
-  return { documents, addDocument, deleteDocument, updateDocument, updateFields, markSigned };
+  const addDocumentFromTemplate = useCallback(
+    async (name: string, url: string) => {
+      const resp = await fetch(url);
+      const blob = await resp.blob();
+      const file = new File([blob], name, { type: 'application/pdf' });
+      return addDocument(file);
+    },
+    [addDocument]
+  );
+
+  return { documents, addDocument, addDocumentFromTemplate, deleteDocument, updateDocument, updateFields, markSigned };
 }

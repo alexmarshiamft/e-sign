@@ -4,6 +4,7 @@ import { DocumentList } from './components/DocumentList';
 import { DocumentUpload } from './components/DocumentUpload';
 import { DocumentViewer } from './components/DocumentViewer';
 import { SignatureCreator } from './components/SignatureCreator';
+import { DualSignerModal } from './components/DualSignerModal';
 import { ToastContainer } from './components/Toast';
 import { useDocuments } from './hooks/useDocuments';
 import { useSignatures } from './hooks/useSignatures';
@@ -13,11 +14,12 @@ import { ESignDocument } from './types';
 let toastCounter = 0;
 
 export default function App() {
-  const { documents, addDocument, deleteDocument, updateFields, markSigned } = useDocuments();
-  const { signatures, addSignature, deleteSignature } = useSignatures();
+  const { documents, addDocument, addDocumentFromTemplate, deleteDocument, updateFields, markSigned } = useDocuments();
+  const { signatures, addSignature } = useSignatures();
   const [selectedDoc, setSelectedDoc] = useState<ESignDocument | null>(null);
   const [showCreator, setShowCreator] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
+  const [showDualSignModal, setShowDualSignModal] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   // Lift selected signature ID so it persists across the document viewer and creator
   const [selectedSigId, setSelectedSigId] = useState<string | null>(null);
@@ -40,6 +42,21 @@ export default function App() {
       addToast(`"${file.name}" uploaded`, 'success');
     },
     [addDocument, addToast]
+  );
+
+  const handleSelectTemplate = useCallback(
+    async (name: string, url: string) => {
+      try {
+        addToast(`Loading ${name}...`, 'info');
+        const doc = await addDocumentFromTemplate(name, url);
+        setSelectedDoc(doc);
+        setShowUpload(false);
+        addToast(`${name} loaded successfully`, 'success');
+      } catch (err) {
+        addToast(`Failed to load template: ${err instanceof Error ? err.message : 'Unknown error'}`, 'error');
+      }
+    },
+    [addDocumentFromTemplate, addToast]
   );
 
   const handleDelete = useCallback(
@@ -139,10 +156,10 @@ export default function App() {
       {/* Main area */}
       <main className="flex-1 flex flex-col overflow-hidden">
         {showUpload ? (
-          <div className="flex-1 flex items-center justify-center p-8">
-            <div className="w-full max-w-lg">
-              <h2 className="text-xl font-semibold text-gray-800 mb-4">Upload Document</h2>
-              <DocumentUpload onUpload={handleUpload} />
+          <div className="flex-1 flex items-center justify-center p-8 overflow-y-auto">
+            <div className="w-full max-w-2xl">
+              <h2 className="text-xl font-semibold text-gray-800 mb-4">Upload or Choose Official BBS Template</h2>
+              <DocumentUpload onUpload={handleUpload} onSelectTemplate={handleSelectTemplate} />
             </div>
           </div>
         ) : selectedDoc ? (
@@ -156,19 +173,20 @@ export default function App() {
             onMarkSigned={handleMarkSigned}
             onOpenSignatureCreator={() => setShowCreator(true)}
             onToast={addToast}
+            onDualSignDispatch={() => setShowDualSignModal(true)}
           />
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center text-gray-400 gap-4">
             <FileText className="w-16 h-16" />
             <div className="text-center">
               <p className="text-lg font-medium text-gray-600">No document selected</p>
-              <p className="text-sm mt-1">Upload a PDF or select one from the sidebar</p>
+              <p className="text-sm mt-1">Upload a PDF or select an official California BBS template</p>
             </div>
             <button
               onClick={() => setShowUpload(true)}
-              className="mt-2 px-5 py-2.5 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors"
+              className="mt-2 px-5 py-2.5 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors shadow-sm"
             >
-              Upload a Document
+              Open BBS Form Catalog
             </button>
           </div>
         )}
@@ -183,6 +201,16 @@ export default function App() {
           onSelect={(id) => { setSelectedSigId(id); setShowCreator(false); }}
           selectedId={selectedSigId}
           onClose={() => setShowCreator(false)}
+        />
+      )}
+
+      {showDualSignModal && selectedDoc && (
+        <DualSignerModal
+          document={selectedDoc}
+          onClose={() => setShowDualSignModal(false)}
+          onDispatch={({ supervisorEmail }) => {
+            addToast(`Invitation link generated and queued for ${supervisorEmail}`, 'success');
+          }}
         />
       )}
 

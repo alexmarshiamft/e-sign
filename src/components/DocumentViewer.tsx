@@ -23,6 +23,7 @@ interface Props {
   onMarkSigned: (id: string, signedData: string) => void;
   onOpenSignatureCreator: () => void;
   onToast: (msg: string, type: 'success' | 'error' | 'info') => void;
+  onDualSignDispatch?: () => void;
 }
 
 export function DocumentViewer({
@@ -34,6 +35,7 @@ export function DocumentViewer({
   onMarkSigned,
   onOpenSignatureCreator,
   onToast,
+  onDualSignDispatch,
 }: Props) {
   const [numPages, setNumPages] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
@@ -236,9 +238,7 @@ export function DocumentViewer({
         onDownload={handleDownload}
         canDownload={doc.status === 'signed'}
         onOpenSignatureCreator={onOpenSignatureCreator}
-        hasFields={doc.fields.length > 0}
-        onClearFields={clearAllFields}
-        isSigned={doc.status === 'signed'}
+        onDualSignDispatch={onDualSignDispatch}
       />
 
       {/* Scroll area */}
